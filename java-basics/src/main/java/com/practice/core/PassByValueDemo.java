@@ -15,40 +15,49 @@ public class PassByValueDemo {
         demo.modifyPrimitive(x);
         System.out.println("After : " + x);
 
+        System.out.println("Primitives are pass by value. Called change wont be reflected");
+
         System.out.println("\n===== 2. WRAPPER CLASS =====");
         Integer y = 20;
         System.out.println("Before: " + y);
         demo.modifyWrapper(y);
         System.out.println("After : " + y);
 
+        System.out.println("WrapperClasses are pass by value??. Called change is not reflecting.");
+
         System.out.println("\n===== 3. STRING (IMMUTABLE) =====");
         String s = "Hello";
         System.out.println("Before: " + s);
         demo.modifyString(s);
         System.out.println("After : " + s);
+        System.out.println("String Special Case. Wont be reflected.");
 
         System.out.println("\n===== 4. IMMUTABLE OBJECT (BigDecimal) =====");
         BigDecimal amount = new BigDecimal("100");
         System.out.println("Before: " + amount);
         demo.modifyBigDecimal(amount);
         System.out.println("After : " + amount);
+        System.out.println("Immutable Object. Wont be reflected.");
 
         System.out.println("\n===== 5. OBJECT MUTATION =====");
         User user = new User("U1", "Paddy", BigDecimal.valueOf(1000));
         System.out.println("Before: " + user);
         demo.mutateObject(user);
         System.out.println("After : " + user);
+        System.out.println("Mutable Object Will be Affected");
 
         System.out.println("\n===== 6. OBJECT REASSIGNMENT =====");
         System.out.println("Before: " + user);
         demo.reassignObject(user);
         System.out.println("After : " + user);
+        System.out.println("Weak Reference. Wont be affected.");
 
         System.out.println("\n===== 7. ARRAY =====");
         int[] arr = {1, 2, 3};
         System.out.println("Before: " + arr[0]);
         demo.modifyArray(arr);
         System.out.println("After : " + arr[0]);
+        System.out.println("Heap Object. Will be affected.");
 
         System.out.println("\n===== 8. COLLECTION (LIST) =====");
         List<User> users = new ArrayList<>();
@@ -56,16 +65,21 @@ public class PassByValueDemo {
         System.out.println("Before size: " + users.size());
         demo.modifyList(users);
         System.out.println("After size : " + users.size());
+        System.out.println("Collections Heap Object. Will be affected.");
 
         System.out.println("\n===== 9. COLLECTION REASSIGNMENT =====");
         System.out.println("Initial size: " + users.size() + " Users:"+users);
         demo.reassignList(users);
         System.out.println("After reassignment attempt size: " + users.size() + " Users:"+users );
+        System.out.println("WeakRef. Need to check");
 
         System.out.println("\n===== 10. SET =====");
         Set<String> set = new HashSet<>();
+        System.out.println("Initial size: " + set.size());
         demo.modifySet(set);
         System.out.println("Set contents: " + set);
+        System.out.println("direct set modification. will be affected");
+
 
         System.out.println("\n===== 11. MAP =====");
         Map<String, Integer> map = new HashMap<>();

@@ -13,11 +13,16 @@
         <module name="bitcask" />
         <module name="java-basics" />
         <module name="caching-mechanisms" />
+        <module name="low-level-design" />
         <module name="BitCask" />
         <module name="in-mem-database" />
         <module name="leetcode-contest" />
         <module name="consistent-hashing" />
       </profile>
     </annotationProcessing>
+    <bytecodeTargetLevel>
+      <module name="DSA" target="17" />
+      <module name="system-design-samples" target="" />
+    </bytecodeTargetLevel>
   </component>
 </project>

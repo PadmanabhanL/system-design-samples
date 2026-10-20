@@ -9,4 +9,6 @@ public interface DemoFunctionalInterface {
 
     int hashCode();
 
+    boolean equals(Object obj);
+
 }
