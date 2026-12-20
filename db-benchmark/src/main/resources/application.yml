@@ -1,0 +1,108 @@
+spring:
+  main:
+    banner-mode: off
+    web-application-type: none
+
+logging:
+  pattern:
+    console: "%d{HH:mm:ss.SSS} %-5level %msg%n"
+  level:
+    org.mongodb.driver: warn
+    com.datastax.oss.driver: error
+    net.spy.memcached: warn
+    com.clickhouse: warn
+
+bench:
+  db: dynamodb                 # postgres | redis | mongo | cassandra | cockroach | memcached | clickhouse | dynamodb
+  workload: ingest             # ingest | replica-lag | ingest-scale | point-read
+  records: 1000000
+  threads: [1, 8, 32]          # concurrency levels, each run separately
+  batch-sizes: [1, 100]        # 1 = one write per round trip; >1 = batched / pipelined
+  durability: shipped          # shipped | relaxed | strict   (see Durability.java)
+  replication-acks: [none]     # none (single node) | leader | quorum | all   -- the latter need a <db>-repl cluster
+  key-orders: [sequential]     # sequential | random  (random only with workload=ingest-scale)
+  read-seconds: 30             # point-read: measured duration per thread level (after a read warm-up of the same length / 3)
+  settle-seconds: 10           # ingest-scale: wait after the run, then re-read disk writes (flush/compaction tail)
+  secondary-indexes: 1         # 0..3: (user_id, ts), category, amount
+  payload-bytes: 200
+  users: 10000                 # records are spread across this many users (range-query partitions later)
+  seed: 42
+  warmup-records: 20000        # JIT/driver warmup before each measured run, then the data is wiped
+  max-seconds: 180             # cap per run; slow configs report partial progress instead of running for an hour
+  max-errors: 1000             # abort a run after this many failed operations
+  results-dir: results
+  docker-stats: true           # sample container memory and data-dir size via the docker CLI
+
+  dbs:
+    postgres:
+      url: jdbc:postgresql://localhost:15432/bench?reWriteBatchedInserts=true
+      user: bench
+      password: bench
+      container: bench-postgres
+      data-dir: /var/lib/postgresql/18/docker
+    redis:
+      url: redis://localhost:16379
+      container: bench-redis
+      data-dir: /data
+    mongo:
+      url: mongodb://localhost:17017/?directConnection=true
+      container: bench-mongo
+      data-dir: /data/db
+    cassandra:
+      url: localhost:19042
+      container: bench-cassandra
+      data-dir: /var/lib/cassandra
+    cockroach:
+      url: jdbc:postgresql://localhost:36257/defaultdb?sslmode=disable&reWriteBatchedInserts=true
+      user: root
+      password: ""
+      container: bench-cockroach
+      data-dir: /cockroach/cockroach-data
+    memcached:
+      url: localhost:21211
+      container: bench-memcached
+      data-dir: ""
+    clickhouse:
+      url: jdbc:clickhouse://localhost:18123/bench
+      user: bench
+      password: bench
+      container: bench-clickhouse
+      data-dir: /var/lib/clickhouse
+    dynamodb:
+      url: http://localhost:18000
+      container: bench-dynamodb
+      data-dir: ""
+
+    # ---- 3-node clusters (docker compose profiles "<name>"); container lists are summed for memory / disk
+    postgres-repl:
+      url: jdbc:postgresql://localhost:25432/bench?reWriteBatchedInserts=true
+      replica-url: jdbc:postgresql://localhost:25433/bench
+      user: bench
+      password: bench
+      container: bench-pg1,bench-pg2,bench-pg3
+      data-dir: /var/lib/postgresql/18/docker
+      nodes: 3
+    mongo-repl:
+      url: mongodb://localhost:27117/?directConnection=true
+      replica-url: mongodb://localhost:27118/?directConnection=true&readPreference=secondaryPreferred
+      container: bench-mongo1,bench-mongo2,bench-mongo3
+      data-dir: /data/db
+      nodes: 3
+    redis-repl:
+      url: redis://localhost:26379
+      replica-url: redis://localhost:26380
+      container: bench-redis1,bench-redis2,bench-redis3
+      data-dir: /data
+      nodes: 3
+    cassandra-repl:
+      url: localhost:29042
+      container: bench-cassandra1,bench-cassandra2,bench-cassandra3
+      data-dir: /var/lib/cassandra
+      nodes: 3
+    cockroach-repl:
+      url: jdbc:postgresql://localhost:46257/defaultdb?sslmode=disable&reWriteBatchedInserts=true
+      user: root
+      password: ""
+      container: bench-crdb1,bench-crdb2,bench-crdb3
+      data-dir: /cockroach/cockroach-data
+      nodes: 3
