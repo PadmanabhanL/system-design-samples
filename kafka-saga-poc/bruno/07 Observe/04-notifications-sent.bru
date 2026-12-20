@@ -1,0 +1,15 @@
+meta {
+  name: Notifications sent
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{notificationUrl}}/notifications
+  body: none
+  auth: none
+}
+
+tests {
+  test("notifications answers", function () { expect(res.status).to.equal(200); });
+}

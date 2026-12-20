@@ -1,0 +1,11 @@
+meta {
+  name: 03 Idempotency
+  seq: 4
+}
+
+docs {
+  Kafka delivers **at least once**, so a consumer can receive the same message twice (retries, rebalances, re-drives).
+  Here we re-send messages of the happy-path order of folder 01 on purpose. The message id is deterministic
+  (`orderId:TYPE`), so every consumer can recognise a duplicate.
+  Three techniques: Redis key (notification), processed-messages table (inventory), business key = primary key (payment).
+}

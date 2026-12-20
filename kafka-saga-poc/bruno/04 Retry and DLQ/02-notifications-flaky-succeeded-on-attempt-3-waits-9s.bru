@@ -1,0 +1,28 @@
+meta {
+  name: Notifications - flaky succeeded on attempt 3 (waits 9s)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{notificationUrl}}/notifications
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  await bru.sleep(9000);
+}
+
+tests {
+  test("email and sms were sent after retries (attempt 3)", function () {
+    const id = bru.getVar("flakyId");
+    const mine = res.body.filter(n => n.includes("order #" + id + " "));
+    expect(mine.length).to.equal(2);
+    mine.forEach(n => expect(n).to.include("(attempt 3)"));
+  });
+}
+
+docs {
+  Log: `[RETRY] attempt 1/4 failed`, `[RETRY] attempt 2/4 failed`, then `[NOTIFY] SENT ... (attempt 3)`.
+}

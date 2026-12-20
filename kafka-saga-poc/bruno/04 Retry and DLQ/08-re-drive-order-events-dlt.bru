@@ -1,0 +1,30 @@
+meta {
+  name: Re-drive order.events.DLT
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{notificationUrl}}/dlq/redrive?dltTopic=order.events.DLT
+  body: none
+  auth: none
+}
+
+params:query {
+  dltTopic: order.events.DLT
+}
+
+tests {
+  test("poison and invalid dead letters moved back to order.events", function () {
+    const keys = res.body.records.join(" ");
+    expect(keys).to.include("(key " + bru.getVar("poisonId") + ")");
+    expect(keys).to.include("(key " + bru.getVar("invalidId") + ")");
+    expect(res.body.redriven).to.be.at.least(4);
+  });
+}
+
+docs {
+  Copies each dead letter back to its original topic (same key -> same partition). It goes back to the *topic*, so every
+  consumer group gets it again; the group that had already succeeded skips it as a duplicate (idempotency, folder 03).
+  Log: `[DLQ-REDRIVE]`.
+}

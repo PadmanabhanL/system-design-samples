@@ -1,0 +1,15 @@
+meta {
+  name: Lab - offsets of every group
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{labUrl}}/lab/offsets
+  body: none
+  auth: none
+}
+
+tests {
+  test("lab answers", function () { expect(res.status).to.equal(200); });
+}

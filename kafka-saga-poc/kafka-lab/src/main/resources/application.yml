@@ -1,0 +1,22 @@
+server:
+  port: 8085
+
+spring:
+  application:
+    name: kafka-lab
+  datasource:
+    url: jdbc:postgresql://localhost:5432/lab_db
+    username: poc
+    password: poc
+  sql:
+    init:
+      mode: always          # runs schema.sql on startup
+  kafka:
+    bootstrap-servers: localhost:9092
+    # Everything else (several producers / consumer flavours) is built by hand in LabKafkaConfig,
+    # because the whole point of the lab is to compare different settings side by side.
+
+logging:
+  level:
+    org.apache.kafka: WARN
+    com.poc: INFO

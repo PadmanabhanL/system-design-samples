@@ -1,0 +1,56 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: payment-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/payment_db
+    username: poc
+    password: poc
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update        # fine for a PoC; use Flyway/Liquibase for real
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+      # acks=all + idempotence: the broker de-duplicates producer retries, so a network blip
+      # doesn't write the same record twice. (Both are Kafka defaults since 3.0, shown here explicitly.)
+      acks: all
+      properties:
+        enable.idempotence: true
+        spring.json.add.type.headers: false      # plain JSON, no Java class names in headers
+        # Fail fast when Kafka is down (defaults: up to 60 s blocking / 2 min delivery). The outbox simply retries.
+        max.block.ms: 5000
+        request.timeout.ms: 5000
+        delivery.timeout.ms: 10000
+    consumer:
+      group-id: payment-service
+      auto-offset-reset: earliest
+      enable-auto-commit: false                  # Spring commits offsets for us AFTER the listener returns
+      isolation-level: read_committed
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      # ErrorHandlingDeserializer wraps the JSON deserializer: malformed messages don't crash
+      # the consumer in a loop; they go to the error handler and then to the DLT.
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+        spring.json.value.default.type: com.poc.common.SagaMessage
+        spring.json.trusted.packages: com.poc.common
+        spring.json.use.type.headers: false
+    listener:
+      ack-mode: record       # commit the offset after EACH record is processed (=> at-least-once)
+
+logging:
+  pattern:
+    correlation: "[order=%X{orderId:-}] "   # filled per Kafka record by CommonConfig's RecordInterceptor
+  level:
+    org.apache.kafka: WARN
+    com.poc: INFO
+
+poc:
+  outbox:
+    enabled: true          # MessagePublisher -> outbox table -> relay -> Kafka  (false = send after commit)

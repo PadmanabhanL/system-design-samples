@@ -1,0 +1,26 @@
+meta {
+  name: Notifications - before
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{notificationUrl}}/notifications
+  body: none
+  auth: none
+}
+
+script:post-response {
+  const id = bru.getVar("orchHappyId");
+  bru.setVar("notifBefore", res.body.filter(n => n.includes("order #" + id + " ")).length);
+}
+
+tests {
+  test("the confirmed order produced exactly one email and one sms", function () {
+    expect(bru.getVar("notifBefore")).to.equal(2);
+  });
+}
+
+docs {
+  Baseline: email (group `notification-email`) and sms (group `notification-sms`) were each sent once.
+}

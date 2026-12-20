@@ -1,0 +1,13 @@
+meta {
+  name: 04 Retry and DLQ
+  seq: 5
+}
+
+docs {
+  What happens when a consumer throws. Configured once in common/KafkaErrorHandlingConfig:
+  retry 3 times, 1 s apart, then park the record in `<topic>.DLT` (dead letter topic) with headers explaining why.
+  Validation errors (IllegalArgumentException) are not retried at all.
+  The customer id selects the behaviour of the fake email/sms gateway: `flaky` fails twice then works,
+  `poison` always fails, `invalid` throws a non-retryable error.
+  A failing notification never affects the order itself.
+}

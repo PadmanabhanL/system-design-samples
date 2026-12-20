@@ -1,0 +1,19 @@
+meta {
+  name: Fix the bug - heal the gateway
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{notificationUrl}}/dlq/heal-provider
+  body: none
+  auth: none
+}
+
+tests {
+  test("gateway healed", function () { expect(res.body.healed).to.equal(true); });
+}
+
+docs {
+  Simulates deploying the fix. Dead letters are only useful if you can replay them after the cause is fixed.
+}

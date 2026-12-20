@@ -1,0 +1,25 @@
+docs {
+  # Kafka + SAGA PoC - step by step
+
+  Run the folders **top to bottom** (select the collection, environment `local`, then Run). Every request
+  has assertions, so a green run means the behaviour described in its Docs tab really happened.
+
+  Start the system first:  `./scripts/start-all.sh`  (see the main README).
+
+  | Folder | What it demonstrates |
+  |---|---|
+  | 00 Setup | known starting state (stock P1=100, P2=5, P3=0) |
+  | 01 SAGA Orchestration | one brain (order-service) sends commands: happy path, out of stock, payment failed + compensation |
+  | 02 SAGA Choreography | no brain: services react to each other's events, same three scenarios |
+  | 03 Idempotency | the same message delivered again and again has no extra effect |
+  | 04 Retry and DLQ | retry, dead letter topic, re-drive after the fix |
+  | 05 Saga Timeout | a saga that never gets a reply is cancelled and compensated safely |
+  | 06 Delivery Guarantees | at-most-once / at-least-once / idempotent / exactly-once side by side, partitioning, offsets, replay |
+  | 07 Observe | read-only dashboards of the final state |
+
+  Notes
+  - Folder 01-05 use absolute stock numbers, so run **00 Setup** first (it resets the stock).
+  - Requests named "(waits Ns)" pause on purpose: Kafka is asynchronous, the saga needs a moment to finish.
+  - Experiments that need a shell (stop Kafka, `kill -9`, malformed JSON) are in the main README, section 4 and 8.
+  - Watch while running: `tail -f logs/*.log`, and Kafka UI at http://localhost:8090.
+}

@@ -1,0 +1,21 @@
+meta {
+  name: Payments - declined recorded
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{paymentUrl}}/payments
+  body: none
+  auth: none
+}
+
+tests {
+  const payment = id => res.body.find(p => p.orderId === id);
+
+      test("payment row FAILED, customer was not charged", function () {
+        const p = payment(bru.getVar("orchDeclinedId"));
+        expect(p.status).to.equal("FAILED");
+        expect(p.reason).to.include("declined");
+      });
+}

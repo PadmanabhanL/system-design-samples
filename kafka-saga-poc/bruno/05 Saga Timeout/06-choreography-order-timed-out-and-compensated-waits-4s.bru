@@ -1,0 +1,27 @@
+meta {
+  name: Choreography order timed out and compensated (waits 4s)
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{orderUrl}}/orders/{{timeoutChorId}}
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  await bru.sleep(4000);
+}
+
+tests {
+  const tl = res.body.timeline.join("\n");
+  test("order CANCELLED by the timeout", function () {
+    expect(res.body.order.status).to.equal("CANCELLED");
+    expect(res.body.order.failureReason).to.include("timed out waiting for inventory");
+  });
+  test("order-service only published ORDER_CANCELLED; others compensate themselves", function () {
+    expect(tl).to.include("TIMEOUT");
+    expect(tl).to.include("published ORDER_CANCELLED");
+  });
+}

@@ -1,0 +1,23 @@
+meta {
+  name: Resend PROCESS_PAYMENT x2
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{orderUrl}}/debug/orders/{{orchHappyId}}/resend/PROCESS_PAYMENT?times=2
+  body: none
+  auth: none
+}
+
+params:query {
+  times: 2
+}
+
+tests {
+  test("2 duplicate commands published", function () { expect(res.body.sent).to.equal(2); });
+}
+
+docs {
+  Payment-service finds an existing payment for the order and skips: the customer is not charged twice.
+}

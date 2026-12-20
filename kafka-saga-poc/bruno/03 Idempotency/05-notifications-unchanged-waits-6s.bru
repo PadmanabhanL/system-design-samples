@@ -1,0 +1,26 @@
+meta {
+  name: Notifications - unchanged (waits 6s)
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{notificationUrl}}/notifications
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  await bru.sleep(6000);
+}
+
+tests {
+  test("no extra email/sms despite 3 duplicate events", function () {
+    const id = bru.getVar("orchHappyId");
+    expect(res.body.filter(n => n.includes("order #" + id + " ")).length).to.equal(bru.getVar("notifBefore"));
+  });
+}
+
+docs {
+  Look for `[IDEMPOTENCY:notification-email] ... DUPLICATE SKIPPED` in logs/notification-service.log.
+}

@@ -1,0 +1,149 @@
+### ============ SAGA (order-service :8081) ============
+
+### Orchestration: happy path
+POST http://localhost:8081/orders
+Content-Type: application/json
+
+{"customerId":"alice","productId":"P1","quantity":2,"amount":200,"mode":"ORCHESTRATION"}
+
+### Orchestration: out of stock (P3 has 0)
+POST http://localhost:8081/orders
+Content-Type: application/json
+
+{"customerId":"bob","productId":"P3","quantity":1,"amount":50,"mode":"ORCHESTRATION"}
+
+### Orchestration: payment fails -> compensation (release inventory)
+POST http://localhost:8081/orders
+Content-Type: application/json
+
+{"customerId":"carol","productId":"P2","quantity":1,"amount":5000,"mode":"ORCHESTRATION"}
+
+### Choreography: happy path
+POST http://localhost:8081/orders
+Content-Type: application/json
+
+{"customerId":"alice","productId":"P1","quantity":2,"amount":200,"mode":"CHOREOGRAPHY"}
+
+### Choreography: payment fails -> inventory compensates on its own
+POST http://localhost:8081/orders
+Content-Type: application/json
+
+{"customerId":"carol","productId":"P2","quantity":1,"amount":5000,"mode":"CHOREOGRAPHY"}
+
+### Order + timeline
+GET http://localhost:8081/orders/1
+
+### All orders
+GET http://localhost:8081/orders
+
+### Inventory (stock, reservations, processed message ids)
+GET http://localhost:8082/inventory
+
+### Reset stock
+POST http://localhost:8082/inventory/reset
+
+### Payments
+GET http://localhost:8083/payments
+
+### ============ RETRY / DLQ (notification-service :8084) ============
+
+### flaky -> succeeds on 3rd attempt
+POST http://localhost:8081/orders
+Content-Type: application/json
+
+{"customerId":"flaky","productId":"P1","quantity":1,"amount":10}
+
+### poison -> retries exhausted -> DLT
+POST http://localhost:8081/orders
+Content-Type: application/json
+
+{"customerId":"poison","productId":"P1","quantity":1,"amount":10}
+
+### invalid -> non-retryable -> DLT immediately
+POST http://localhost:8081/orders
+Content-Type: application/json
+
+{"customerId":"invalid","productId":"P1","quantity":1,"amount":10}
+
+### quantity 0 -> inventory rejects (non-retryable) -> DLT, saga stuck in PENDING
+POST http://localhost:8081/orders
+Content-Type: application/json
+
+{"customerId":"zero","productId":"P1","quantity":0,"amount":10}
+
+### Sent notifications
+GET http://localhost:8084/notifications
+
+### Dead letters seen by the DLQ monitor
+GET http://localhost:8084/notifications/dlq
+
+### ============ IDEMPOTENCY ============
+
+### Duplicate ORDER_CONFIRMED -> notification de-dup (Redis)
+POST http://localhost:8081/debug/orders/1/resend/ORDER_CONFIRMED?times=3
+
+### Duplicate RESERVE_INVENTORY -> inventory de-dup (processed_message table)
+POST http://localhost:8081/debug/orders/1/resend/RESERVE_INVENTORY?times=2
+
+### Duplicate PROCESS_PAYMENT -> payment de-dup (one payment per order)
+POST http://localhost:8081/debug/orders/1/resend/PROCESS_PAYMENT?times=2
+
+### ============ DELIVERY GUARANTEES (kafka-lab :8085) ============
+
+### Reset lab tables
+POST http://localhost:8085/lab/reset
+
+### Produce 5 ok messages (reliable producer)
+POST http://localhost:8085/lab/produce?count=5&instruction=ok
+
+### Produce 5 messages whose first processing attempt "crashes"
+POST http://localhost:8085/lab/produce?count=5&instruction=fail-once
+
+### Poison message
+POST http://localhost:8085/lab/produce?count=1&instruction=fail-always
+
+### Slow message: kill -9 the lab within 20s, restart, compare stats
+POST http://localhost:8085/lab/produce?count=1&instruction=slow
+
+### Fire-and-forget producer (acks=0)
+POST http://localhost:8085/lab/produce?count=3&producer=fire-and-forget
+
+### Transactional producer, committed
+POST http://localhost:8085/lab/produce?count=3&producer=transactional
+
+### Transactional producer, ABORTED
+POST http://localhost:8085/lab/produce?count=3&producer=transactional&abort=true
+
+### Compare consumers
+GET http://localhost:8085/lab/stats
+
+### ============ PARTITIONING / OFFSETS ============
+
+### Which key goes to which partition
+POST http://localhost:8085/lab/partitioning?keys=alice,bob,carol,dave,VIP-1,VIP-2&perKey=3
+
+### Committed offsets, end offsets, lag
+GET http://localhost:8085/lab/offsets
+
+### Replay: at-least-once (duplicates pile up)
+POST http://localhost:8085/lab/offsets/rewind?group=lab-at-least-once
+
+### Replay: idempotent (all skipped)
+POST http://localhost:8085/lab/offsets/rewind?group=lab-idempotent
+
+### ============ PRODUCTION PATTERNS ============
+
+### Saga timeout: quantity 0 is parked in the DLT -> ~30 s later the order is CANCELLED by the timeout
+POST http://localhost:8081/orders
+Content-Type: application/json
+
+{"customerId":"stuck","productId":"P1","quantity":0,"amount":10,"mode":"ORCHESTRATION"}
+
+### "Deploy the fix" for the notification gateway
+POST http://localhost:8084/dlq/heal-provider
+
+### Re-drive the order.events dead letters back to order.events
+POST http://localhost:8084/dlq/redrive?dltTopic=order.events.DLT
+
+### Re-drive inventory command dead letters (e.g. the quantity-0 RESERVE -> refused as late)
+POST http://localhost:8084/dlq/redrive?dltTopic=saga.inventory.commands.DLT

@@ -1,0 +1,40 @@
+meta {
+  name: Create order - happy path
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{orderUrl}}/orders
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "customerId": "alice",
+    "productId": "P1",
+    "quantity": 2,
+    "amount": 200,
+    "mode": "ORCHESTRATION"
+  }
+}
+
+script:post-response {
+  bru.setVar("orchHappyId", res.body.id);
+}
+
+tests {
+  test("order accepted and starts PENDING (the saga runs asynchronously after this response)", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.status).to.equal("PENDING");
+  });
+}
+
+docs {
+  **Step 1 - Create order.** POST /orders returns immediately with status PENDING; everything after this is
+  asynchronous. The order id is saved in the variable `orchHappyId`.
+  
+  
+  Orchestration: order-service writes `RESERVE_INVENTORY` to the outbox -> relay -> topic `saga.inventory.commands`.
+}

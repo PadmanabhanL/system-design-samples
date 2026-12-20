@@ -1,0 +1,22 @@
+meta {
+  name: Payments - still one payment
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{paymentUrl}}/payments
+  body: none
+  auth: none
+}
+
+tests {
+  test("exactly one payment row for the order", function () {
+    const id = bru.getVar("orchHappyId");
+    expect(res.body.filter(p => p.orderId === id).length).to.equal(1);
+  });
+}
+
+docs {
+  Look for `payment for order=<id> already exists -> DUPLICATE SKIPPED (customer NOT charged twice)` in logs/payment-service.log.
+}

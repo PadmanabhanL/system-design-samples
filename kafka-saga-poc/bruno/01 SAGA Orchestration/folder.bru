@@ -1,0 +1,12 @@
+meta {
+  name: 01 SAGA Orchestration
+  seq: 2
+}
+
+docs {
+  **One brain.** order-service (OrderSagaOrchestrator) sends *commands* to inventory and payment and receives *replies*
+  on `saga.replies`. The participants know nothing about the overall flow.
+
+  Create order -> RESERVE_INVENTORY -> PROCESS_PAYMENT -> CONFIRMED
+  Payment failed -> RELEASE_INVENTORY -> CANCELLED
+}

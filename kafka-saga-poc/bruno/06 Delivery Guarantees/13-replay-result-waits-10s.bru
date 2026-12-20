@@ -1,0 +1,30 @@
+meta {
+  name: Replay result (waits 10s)
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{labUrl}}/lab/stats
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  await bru.sleep(10000);
+}
+
+tests {
+  const c = Object.fromEntries(res.body.consumers.map(x => [x.consumer, x]));
+  test("at-least-once processed the history AGAIN: duplicates pile up", function () {
+    expect(c["at-least-once"].sideEffects).to.be.above(bru.getVar("aloBefore"));
+    expect(c["at-least-once"].DUPLICATES).to.be.above(0);
+  });
+  test("idempotent consumer replayed everything with ZERO duplicates", function () {
+    expect(c["idempotent"].DUPLICATES).to.equal(0);
+  });
+}
+
+docs {
+  Replay is a feature of the log (reprocess after a bug fix, rebuild a read model). It is only safe if consumers are idempotent.
+}

@@ -1,0 +1,35 @@
+meta {
+  name: DLQ - poison and invalid are parked (waits 10s)
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{notificationUrl}}/notifications/dlq
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  await bru.sleep(10000);
+}
+
+tests {
+  const dl = res.body;
+  const forOrder = id => dl.filter(d => d.dltTopic === "order.events.DLT" && d.value.includes('"messageId":"' + id + ':ORDER_CONFIRMED"'));
+  test("poison: parked once per consumer group (email + sms)", function () {
+    const e = forOrder(bru.getVar("poisonId"));
+    expect(e.map(d => d.failedConsumerGroup).sort()).to.deep.equal(["notification-email", "notification-sms"]);
+  });
+  test("invalid: parked once per consumer group, non-retryable exception", function () {
+    const e = forOrder(bru.getVar("invalidId"));
+    expect(e.length).to.equal(2);
+    e.forEach(d => expect(d.rootCause).to.include("IllegalArgumentException"));
+  });
+}
+
+docs {
+  The DlqMonitor (a consumer on every `*.DLT`) lists dead letters with the failure headers:
+  original topic/offset, failing consumer group, exception.
+  Same view in Kafka UI: topic `order.events.DLT`.
+}

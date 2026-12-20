@@ -1,0 +1,23 @@
+meta {
+  name: Inventory - reservations released, stock unchanged
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{inventoryUrl}}/inventory
+  body: none
+  auth: none
+}
+
+tests {
+  const inv = res.body;
+  const stock = id => inv.products.find(p => p.id === id).stock;
+  const reservation = orderId => inv.reservations.find(r => r.orderId === orderId);
+
+          test("release tombstones exist for both orders", function () {
+            expect(reservation(bru.getVar("timeoutOrchId")).status).to.equal("RELEASED");
+            expect(reservation(bru.getVar("timeoutChorId")).status).to.equal("RELEASED");
+          });
+          test("P1 stock same as before", function () { expect(stock("P1")).to.equal(bru.getVar("p1Before")); });
+}

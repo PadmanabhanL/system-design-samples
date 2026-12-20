@@ -1,0 +1,21 @@
+meta {
+  name: Order poison is still CONFIRMED
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{orderUrl}}/orders/{{poisonId}}
+  body: none
+  auth: none
+}
+
+tests {
+  test("the saga is independent of the notification failure", function () {
+    expect(res.body.order.status).to.equal("CONFIRMED");
+  });
+}
+
+docs {
+  Notification is a side channel. Its failure is handled by retry/DLQ, not by the saga.
+}

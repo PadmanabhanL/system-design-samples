@@ -1,0 +1,39 @@
+meta {
+  name: Compare the guarantees (waits 10s)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{labUrl}}/lab/stats
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  await bru.sleep(10000);
+}
+
+tests {
+  const c = Object.fromEntries(res.body.consumers.map(x => [x.consumer, x]));
+  test("at-most-once: all 5 LOST", function () { expect(c["at-most-once"]["LOST(produced-distinct)"]).to.equal(5); });
+  test("at-least-once: 5 DUPLICATES (processed 10 times)", function () {
+    expect(c["at-least-once"].sideEffects).to.equal(10);
+    expect(c["at-least-once"].DUPLICATES).to.equal(5);
+  });
+  test("idempotent consumer: exactly 5, no duplicates", function () {
+    expect(c["idempotent"].sideEffects).to.equal(5);
+    expect(c["idempotent"].DUPLICATES).to.equal(0);
+  });
+  test("exactly-once (read_committed output): exactly 5", function () {
+    expect(c["output-read-committed"].sideEffects).to.equal(5);
+  });
+  test("same output topic read with read_uncommitted: also sees the 5 aborted copies", function () {
+    expect(c["output-read-uncommitted"].DUPLICATES).to.equal(5);
+  });
+}
+
+docs {
+  The core lesson of the PoC. Kafka's exactly-once only covers Kafka -> Kafka. For side effects outside Kafka
+  (DB, email, payment API) the practical answer is **at-least-once + idempotent consumer**.
+}

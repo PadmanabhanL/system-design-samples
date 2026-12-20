@@ -1,0 +1,23 @@
+meta {
+  name: Order is stuck in PENDING (waits 5s)
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{orderUrl}}/orders/{{timeoutOrchId}}
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  await bru.sleep(5000);
+}
+
+tests {
+  test("still PENDING: the reply never comes", function () { expect(res.body.order.status).to.equal("PENDING"); });
+}
+
+docs {
+  The RESERVE_INVENTORY command is in `saga.inventory.commands.DLT`. Without a timeout this order would stay PENDING forever.
+}

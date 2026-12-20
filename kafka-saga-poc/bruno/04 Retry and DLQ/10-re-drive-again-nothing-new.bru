@@ -1,0 +1,28 @@
+meta {
+  name: Re-drive again - nothing new
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{notificationUrl}}/dlq/redrive?dltTopic=order.events.DLT
+  body: none
+  auth: none
+}
+
+params:query {
+  dltTopic: order.events.DLT
+}
+
+tests {
+  test("already re-driven records are not moved again (the group remembers its offsets)", function () {
+    const keys = res.body.records.join(" ");
+    expect(keys).to.not.include("(key " + bru.getVar("poisonId") + ")");
+    expect(keys).to.not.include("(key " + bru.getVar("invalidId") + ")");
+  });
+}
+
+docs {
+  The re-drive uses its own consumer group `dlq-redrive` whose committed offsets remember what was moved.
+  A malformed JSON "poison pill" cannot be sent from Bruno; see README section 5 for the console-producer command.
+}

@@ -1,0 +1,32 @@
+meta {
+  name: Inventory - stock reserved
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{inventoryUrl}}/inventory
+  body: none
+  auth: none
+}
+
+tests {
+  const inv = res.body;
+  const stock = id => inv.products.find(p => p.id === id).stock;
+  const reservation = orderId => inv.reservations.find(r => r.orderId === orderId);
+
+      test("P1 stock went down by 2 (98 -> 96)", function () { expect(stock("P1")).to.equal(96); });
+      test("a RESERVED reservation exists for the order", function () {
+        const r = reservation(bru.getVar("chorHappyId"));
+        expect(r.status).to.equal("RESERVED");
+        expect(r.quantity).to.equal(2);
+      });
+      test("the reserve message id is recorded (idempotent consumer bookkeeping)", function () {
+        expect(inv.processedMessageIds).to.include(bru.getVar("chorHappyId") + ":ORDER_CREATED");
+      });
+}
+
+docs {
+  **Step 3 - Inventory-service state.** Stock was decremented in inventory's own database, and the message id was
+  stored in the same DB transaction (`processedMessageIds`): that is how a redelivered message is recognised later.
+}

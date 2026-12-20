@@ -1,0 +1,23 @@
+meta {
+  name: All orders
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{orderUrl}}/orders
+  body: none
+  auth: none
+}
+
+tests {
+  test("orders exist in both modes", function () {
+    const modes = new Set(res.body.map(o => o.mode));
+    expect(modes.has("ORCHESTRATION")).to.equal(true);
+    expect(modes.has("CHOREOGRAPHY")).to.equal(true);
+  });
+}
+
+docs {
+  Statuses: CONFIRMED, CANCELLED. Nothing should be left PENDING / COMPENSATING after the timeout folder.
+}

@@ -1,0 +1,91 @@
+# 3-broker Kafka cluster variant (replication experiments). Same ports for the apps: localhost:9092.
+#   CLUSTER=1 ./scripts/start-all.sh
+# Switching between this and docker-compose.yml? Run ./scripts/stop-all.sh --wipe first.
+#
+# Every topic: replication factor 3, min.insync.replicas 2.
+#  - acks=all succeeds while >= 2 replicas are in sync => ONE broker may die without losing writes.
+#  - with 2 brokers down, acks=all producers get NotEnoughReplicasException (the outbox keeps
+#    the messages pending) while acks=0/1 producers may keep "succeeding" and lose data.
+name: kafka-saga-poc
+
+include:
+  - docker/datastores.yml
+
+x-kafka: &kafka
+  image: apache/kafka:4.1.1
+  environment: &kafka-env
+    CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk          # all 3 nodes must agree on it
+    KAFKA_PROCESS_ROLES: broker,controller      # each node is broker AND controller (3-node KRaft quorum)
+    KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka-1:29093,2@kafka-2:29093,3@kafka-3:29093
+    KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,HOST:PLAINTEXT,CONTROLLER:PLAINTEXT
+    KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+    KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+    KAFKA_DEFAULT_REPLICATION_FACTOR: 3
+    KAFKA_MIN_INSYNC_REPLICAS: 2
+    KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+    KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
+    KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
+    KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+    KAFKA_NUM_PARTITIONS: 3
+  healthcheck:
+    test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:29092 > /dev/null 2>&1"]
+    interval: 5s
+    timeout: 10s
+    retries: 30
+
+services:
+  kafka-1:
+    <<: *kafka
+    container_name: poc-kafka-1
+    ports: ["9092:9092"]
+    environment:
+      <<: *kafka-env
+      KAFKA_NODE_ID: 1
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:29092,HOST://0.0.0.0:9092,CONTROLLER://0.0.0.0:29093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka-1:29092,HOST://localhost:9092
+
+  kafka-2:
+    <<: *kafka
+    container_name: poc-kafka-2
+    ports: ["9093:9093"]
+    environment:
+      <<: *kafka-env
+      KAFKA_NODE_ID: 2
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:29092,HOST://0.0.0.0:9093,CONTROLLER://0.0.0.0:29093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka-2:29092,HOST://localhost:9093
+
+  kafka-3:
+    <<: *kafka
+    container_name: poc-kafka-3
+    ports: ["9094:9094"]
+    environment:
+      <<: *kafka-env
+      KAFKA_NODE_ID: 3
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:29092,HOST://0.0.0.0:9094,CONTROLLER://0.0.0.0:29093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka-3:29092,HOST://localhost:9094
+
+  kafka-init:
+    image: apache/kafka:4.1.1
+    container_name: poc-kafka-init
+    depends_on:
+      kafka-1: { condition: service_healthy }
+      kafka-2: { condition: service_healthy }
+      kafka-3: { condition: service_healthy }
+    environment:
+      BOOTSTRAP: kafka-1:29092
+      RF: 3
+      MIN_ISR: 2
+    volumes: ["./docker/create-topics.sh:/create-topics.sh:ro"]
+    entrypoint: ["/bin/bash", "/create-topics.sh"]
+    restart: "no"
+
+  kafka-ui:
+    image: ghcr.io/kafbat/kafka-ui:latest
+    container_name: poc-kafka-ui
+    ports: ["8090:8080"]
+    depends_on:
+      kafka-1: { condition: service_healthy }
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local-cluster
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka-1:29092,kafka-2:29092,kafka-3:29092

@@ -1,0 +1,26 @@
+meta {
+  name: Payments - tombstones
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{paymentUrl}}/payments
+  body: none
+  auth: none
+}
+
+tests {
+  const payment = id => res.body.find(p => p.orderId === id);
+
+          test("payment marked CANCELLED for both orders (a tombstone, nothing was charged)", function () {
+            expect(payment(bru.getVar("timeoutOrchId")).status).to.equal("CANCELLED");
+            expect(payment(bru.getVar("timeoutChorId")).status).to.equal("CANCELLED");
+          });
+}
+
+docs {
+  **Tombstone:** "cancel payment" for an order that was never charged stores a CANCELLED row. If the original
+  PROCESS_PAYMENT shows up later, payment-service sees the tombstone and refuses to charge.
+  If the customer HAD been charged, the same compensation refunds instead (status REFUNDED).
+}

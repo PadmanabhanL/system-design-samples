@@ -1,0 +1,27 @@
+meta {
+  name: Inventory - stock restored
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{inventoryUrl}}/inventory
+  body: none
+  auth: none
+}
+
+tests {
+  const inv = res.body;
+  const stock = id => inv.products.find(p => p.id === id).stock;
+  const reservation = orderId => inv.reservations.find(r => r.orderId === orderId);
+
+      test("P2 stock is back to 5", function () { expect(stock("P2")).to.equal(5); });
+      test("the reservation was RELEASED (compensation)", function () {
+        expect(reservation(bru.getVar("chorDeclinedId")).status).to.equal("RELEASED");
+      });
+      test("P1 untouched by the failed orders (96)", function () { expect(stock("P1")).to.equal(96); });
+}
+
+docs {
+  The stock that was taken in step 1 was given back. Without the compensation it would stay reserved forever.
+}

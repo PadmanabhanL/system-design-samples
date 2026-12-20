@@ -1,0 +1,25 @@
+meta {
+  name: Inventory - stock unchanged
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{inventoryUrl}}/inventory
+  body: none
+  auth: none
+}
+
+tests {
+  const inv = res.body;
+  const stock = id => inv.products.find(p => p.id === id).stock;
+  const reservation = orderId => inv.reservations.find(r => r.orderId === orderId);
+
+          test("P1 still 96 (two happy orders of 2): the duplicate reservations were ignored", function () {
+            expect(stock("P1")).to.equal(96);
+          });
+}
+
+docs {
+  Look for `[IDEMPOTENCY] messageId=<id>:RESERVE_INVENTORY already processed -> DUPLICATE SKIPPED` in logs/inventory-service.log.
+}

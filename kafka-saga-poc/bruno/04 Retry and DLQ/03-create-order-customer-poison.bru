@@ -1,0 +1,36 @@
+meta {
+  name: Create order - customer poison
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{orderUrl}}/orders
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "customerId": "poison",
+    "productId": "P1",
+    "quantity": 1,
+    "amount": 10,
+    "mode": "ORCHESTRATION"
+  }
+}
+
+script:post-response {
+  bru.setVar("poisonId", res.body.id);
+}
+
+tests {
+  test("order accepted and starts PENDING (the saga runs asynchronously after this response)", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.status).to.equal("PENDING");
+  });
+}
+
+docs {
+  The gateway always fails for this customer: 4 attempts (1 + 3 retries), then the record is parked in `order.events.DLT`.
+}

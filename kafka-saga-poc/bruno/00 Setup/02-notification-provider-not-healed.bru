@@ -1,0 +1,26 @@
+meta {
+  name: Notification provider - not healed
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{notificationUrl}}/dlq/heal-provider?healed=false
+  body: none
+  auth: none
+}
+
+params:query {
+  healed: false
+}
+
+tests {
+  test("fake email/sms gateway is in its normal (failing for poison/invalid) mode", function () {
+    expect(res.body.healed).to.equal(false);
+  });
+}
+
+docs {
+  The fake gateway fails for customers `flaky`, `poison` and `invalid` (folder 04). This makes sure it has not been
+  "healed" by an earlier run.
+}

@@ -1,0 +1,37 @@
+meta {
+  name: Timeline - happy path (waits 5s)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{orderUrl}}/orders/{{chorHappyId}}
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  await bru.sleep(5000);
+}
+
+tests {
+  const tl = res.body.timeline.join("\n");
+  test("order is CONFIRMED", function () { expect(res.body.order.status).to.equal("CONFIRMED"); });
+
+  test("order-service announced ORDER_CREATED and reacted to PAYMENT_COMPLETED on its own", function () {
+    expect(tl).to.include("published ORDER_CREATED");
+    expect(tl).to.include("saw PAYMENT_COMPLETED");
+  });
+}
+
+docs {
+  **Step 2 - Follow the saga.** GET /orders/{id} returns the order and its step-by-step timeline.
+
+
+  Choreography flow: `ORDER_CREATED` -> inventory reserves -> `INVENTORY_RESERVED` -> payment charges ->
+  `PAYMENT_COMPLETED` -> order confirms. The decision logic is spread over three services.
+  The `INVENTORY_RESERVED` line may be missing: it arrives on a different topic than `PAYMENT_COMPLETED`, and
+  Kafka only orders messages within one partition.
+
+  Follow one order through every service:  `grep "order=<id>" logs/*.log`
+}

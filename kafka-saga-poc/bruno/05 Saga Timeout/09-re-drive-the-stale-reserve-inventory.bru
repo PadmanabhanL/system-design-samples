@@ -1,0 +1,25 @@
+meta {
+  name: Re-drive the stale RESERVE_INVENTORY
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{notificationUrl}}/dlq/redrive?dltTopic=saga.inventory.commands.DLT
+  body: none
+  auth: none
+}
+
+params:query {
+  dltTopic: saga.inventory.commands.DLT
+}
+
+tests {
+  test("the dead RESERVE_INVENTORY of the timed-out order was re-driven", function () {
+    expect(res.body.records.join(" ")).to.include("(key " + bru.getVar("timeoutOrchId") + ")");
+  });
+}
+
+docs {
+  Replaying a message after its saga was already compensated. Inventory must not reserve stock for a cancelled order.
+}

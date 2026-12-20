@@ -1,0 +1,29 @@
+# Postgres + Redis, shared by docker-compose.yml (1 broker) and docker-compose.cluster.yml (3 brokers).
+# Paths are relative to THIS file's directory (docker/).
+services:
+  # One Postgres instance, one database per service (database-per-service pattern, cheaply).
+  postgres:
+    image: postgres:18
+    container_name: poc-postgres
+    ports: ["5432:5432"]
+    environment:
+      POSTGRES_USER: poc
+      POSTGRES_PASSWORD: poc
+      POSTGRES_DB: poc
+    volumes: ["./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U poc -d poc"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Used by notification-service as the idempotency (de-duplication) store.
+  redis:
+    image: redis:8
+    container_name: poc-redis
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20

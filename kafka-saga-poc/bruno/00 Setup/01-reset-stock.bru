@@ -1,0 +1,23 @@
+meta {
+  name: Reset stock
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{inventoryUrl}}/inventory/reset
+  body: none
+  auth: none
+}
+
+tests {
+  test("stock reset to P1=100, P2=5, P3=0", function () {
+    const s = Object.fromEntries(res.body.map(p => [p.id, p.stock]));
+    expect(s).to.deep.equal({ P1: 100, P2: 5, P3: 0 });
+  });
+}
+
+docs {
+  Inventory-service (:8082) clears reservations and processed message ids and re-seeds the products.
+  P3 has no stock: use it to trigger the **out of stock** failure.
+}

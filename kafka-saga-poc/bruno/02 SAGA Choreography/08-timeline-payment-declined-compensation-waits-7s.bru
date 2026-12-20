@@ -1,0 +1,37 @@
+meta {
+  name: Timeline - payment declined, compensation (waits 7s)
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{orderUrl}}/orders/{{chorDeclinedId}}
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  await bru.sleep(7000);
+}
+
+tests {
+  const tl = res.body.timeline.join("\n");
+  test("order CANCELLED because the payment was declined", function () {
+    expect(res.body.order.status).to.equal("CANCELLED");
+    expect(res.body.order.failureReason).to.include("payment declined");
+  });
+
+  test("order-service cancelled and published ORDER_CANCELLED", function () {
+    expect(tl).to.include("saw PAYMENT_FAILED");
+    expect(tl).to.include("published ORDER_CANCELLED");
+  });
+  test("inventory and payment compensated by THEMSELVES in reaction to ORDER_CANCELLED", function () {
+    expect(tl).to.include("saw INVENTORY_RELEASED (released 1 x P2)");
+    expect(tl).to.include("saw PAYMENT_CANCELLED");
+  });
+}
+
+docs {
+  Choreography: order-service just publishes `ORDER_CANCELLED`. Inventory and payment each listen for it and undo
+  their own work. Nobody tells them to. The last two timeline lines can arrive in either order.
+}

@@ -1,0 +1,15 @@
+meta {
+  name: Reset kafka-lab tables
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{labUrl}}/lab/reset
+  body: none
+  auth: none
+}
+
+tests {
+  test("lab tables cleared", function () { expect(res.body.reset).to.equal(true); });
+}

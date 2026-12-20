@@ -1,0 +1,32 @@
+meta {
+  name: Orchestration order timed out and compensated (waits 45s)
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{orderUrl}}/orders/{{timeoutOrchId}}
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  await bru.sleep(45000);
+}
+
+tests {
+  const tl = res.body.timeline.join("\n");
+  test("order CANCELLED by the timeout", function () {
+    expect(res.body.order.status).to.equal("CANCELLED");
+    expect(res.body.order.failureReason).to.include("timed out waiting for inventory");
+  });
+  test("orchestrator compensated BOTH possible steps (it cannot know how far the saga got)", function () {
+    expect(tl).to.include("TIMEOUT");
+    expect(tl).to.include("RELEASE_INVENTORY + CANCEL_PAYMENT");
+    expect(tl).to.include("INVENTORY_RELEASED");
+  });
+}
+
+docs {
+  Log: `[SAGA-TIMEOUT] order=<id> stuck in PENDING -> compensating`.
+}

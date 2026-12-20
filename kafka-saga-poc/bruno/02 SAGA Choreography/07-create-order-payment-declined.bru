@@ -1,0 +1,38 @@
+meta {
+  name: Create order - payment declined
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{orderUrl}}/orders
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "customerId": "carol",
+    "productId": "P2",
+    "quantity": 1,
+    "amount": 5000,
+    "mode": "CHOREOGRAPHY"
+  }
+}
+
+script:post-response {
+  bru.setVar("chorDeclinedId", res.body.id);
+}
+
+tests {
+  test("order accepted and starts PENDING (the saga runs asynchronously after this response)", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.status).to.equal("PENDING");
+  });
+}
+
+docs {
+  **Failure 2 - payment declined, compensation.** The fake payment rule declines anything above 1000.
+  By then the stock is already reserved, so the saga must **undo** step 1: release the inventory, then cancel the order.
+  This is the whole point of a SAGA: there is no distributed transaction to roll back, only compensating actions.
+}

@@ -1,0 +1,19 @@
+meta {
+  name: Dead letters
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{notificationUrl}}/notifications/dlq
+  body: none
+  auth: none
+}
+
+tests {
+  test("dlq monitor answers", function () { expect(res.status).to.equal(200); });
+}
+
+docs {
+  Everything the DLQ monitor has seen since notification-service started.
+}

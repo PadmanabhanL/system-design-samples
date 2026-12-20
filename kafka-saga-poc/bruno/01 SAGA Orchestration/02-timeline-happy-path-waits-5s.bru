@@ -1,0 +1,36 @@
+meta {
+  name: Timeline - happy path (waits 5s)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{orderUrl}}/orders/{{orchHappyId}}
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  await bru.sleep(5000);
+}
+
+tests {
+  const tl = res.body.timeline.join("\n");
+  test("order is CONFIRMED", function () { expect(res.body.order.status).to.equal("CONFIRMED"); });
+
+  test("orchestrator drove every step: RESERVE_INVENTORY -> PROCESS_PAYMENT -> CONFIRMED", function () {
+    expect(tl).to.include("sent RESERVE_INVENTORY");
+    expect(tl).to.include("sent PROCESS_PAYMENT");
+    expect(tl).to.include("order CONFIRMED");
+  });
+}
+
+docs {
+  **Step 2 - Follow the saga.** GET /orders/{id} returns the order and its step-by-step timeline.
+
+
+  Orchestration flow: `RESERVE_INVENTORY` -> `INVENTORY_RESERVED` -> `PROCESS_PAYMENT` -> `PAYMENT_COMPLETED` -> CONFIRMED.
+  All decisions are made in one class: OrderSagaOrchestrator.
+
+  Follow one order through every service:  `grep "order=<id>" logs/*.log`
+}

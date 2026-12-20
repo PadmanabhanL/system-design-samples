@@ -1,0 +1,26 @@
+meta {
+  name: Resend ORDER_CONFIRMED x3
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{orderUrl}}/debug/orders/{{orchHappyId}}/resend/ORDER_CONFIRMED?times=3
+  body: none
+  auth: none
+}
+
+params:query {
+  times: 3
+}
+
+tests {
+  test("3 duplicates published with the same message id", function () {
+    expect(res.body.sent).to.equal(3);
+    expect(res.body.messageId).to.equal(bru.getVar("orchHappyId") + ":ORDER_CONFIRMED");
+  });
+}
+
+docs {
+  Goes to `order.events`. Both notification groups receive it 3 more times. Redis key `processed:<group>:<messageId>` says it was already handled.
+}

@@ -1,0 +1,32 @@
+meta {
+  name: Create order - orchestration, quantity 0
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{orderUrl}}/orders
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "customerId": "stuck",
+    "productId": "P1",
+    "quantity": 0,
+    "amount": 10,
+    "mode": "ORCHESTRATION"
+  }
+}
+
+script:post-response {
+  bru.setVar("timeoutOrchId", res.body.id);
+}
+
+tests {
+  test("order accepted and starts PENDING (the saga runs asynchronously after this response)", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.status).to.equal("PENDING");
+  });
+}

@@ -1,0 +1,24 @@
+meta {
+  name: Notifications - delivered after re-drive (waits 8s)
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{notificationUrl}}/notifications
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  await bru.sleep(8000);
+}
+
+tests {
+  test("poison and invalid customers finally got email and sms", function () {
+    [bru.getVar("poisonId"), bru.getVar("invalidId")].forEach(id => {
+      const mine = res.body.filter(n => n.includes("order #" + id + " "));
+      expect(mine.length).to.equal(2);
+    });
+  });
+}

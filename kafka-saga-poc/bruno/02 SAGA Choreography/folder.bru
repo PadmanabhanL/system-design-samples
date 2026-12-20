@@ -1,0 +1,12 @@
+meta {
+  name: 02 SAGA Choreography
+  seq: 3
+}
+
+docs {
+  **No brain.** Each service publishes *events* about what happened and reacts to the events it cares about.
+  Same business flow as folder 01, but nobody owns the big picture. Compare the timelines.
+
+  ORDER_CREATED -> inventory reserves -> payment charges -> order confirms
+  PAYMENT_FAILED -> order cancels -> ORDER_CANCELLED -> inventory releases + payment refunds (each on its own)
+}

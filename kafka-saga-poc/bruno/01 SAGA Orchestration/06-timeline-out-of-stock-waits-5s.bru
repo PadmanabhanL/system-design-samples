@@ -1,0 +1,33 @@
+meta {
+  name: Timeline - out of stock (waits 5s)
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{orderUrl}}/orders/{{orchOosId}}
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  await bru.sleep(5000);
+}
+
+tests {
+  const tl = res.body.timeline.join("\n");
+  test("order CANCELLED because of insufficient stock", function () {
+    expect(res.body.order.status).to.equal("CANCELLED");
+    expect(res.body.order.failureReason).to.include("insufficient stock");
+  });
+
+  test("orchestrator saw INVENTORY_FAILED and had nothing to compensate", function () {
+    expect(tl).to.include("INVENTORY_FAILED");
+    expect(tl).to.include("nothing to compensate");
+    expect(tl).to.not.include("RELEASE_INVENTORY");
+  });
+}
+
+docs {
+  Compare the timeline with the happy path: the saga stops at step 1.
+}

@@ -1,0 +1,26 @@
+meta {
+  name: Replay - rewind at-least-once to the beginning
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{labUrl}}/lab/offsets/rewind?group=lab-at-least-once
+  body: none
+  auth: none
+}
+
+params:query {
+  group: lab-at-least-once
+}
+
+tests {
+  test("offsets moved back to the earliest position on all 3 partitions", function () {
+    expect(Object.keys(res.body.rewoundTo).length).to.equal(3);
+    Object.values(res.body.rewoundTo).forEach(o => expect(o).to.equal(0));
+  });
+}
+
+docs {
+  Stops the listener, moves the group's committed offsets to the start, restarts it: everything is consumed again.
+}

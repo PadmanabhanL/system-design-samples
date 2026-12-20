@@ -1,0 +1,15 @@
+meta {
+  name: Payment service is up
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{paymentUrl}}/payments
+  body: none
+  auth: none
+}
+
+tests {
+  test("payment-service answers", function () { expect(res.status).to.equal(200); });
+}

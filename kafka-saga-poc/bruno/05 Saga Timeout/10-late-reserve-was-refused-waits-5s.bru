@@ -1,0 +1,30 @@
+meta {
+  name: Late RESERVE was refused (waits 5s)
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{inventoryUrl}}/inventory
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  await bru.sleep(5000);
+}
+
+tests {
+  const inv = res.body;
+  const stock = id => inv.products.find(p => p.id === id).stock;
+  const reservation = orderId => inv.reservations.find(r => r.orderId === orderId);
+
+          test("reservation still RELEASED and stock unchanged: the late RESERVE was refused", function () {
+            expect(reservation(bru.getVar("timeoutOrchId")).status).to.equal("RELEASED");
+            expect(stock("P1")).to.equal(bru.getVar("p1Before"));
+          });
+}
+
+docs {
+  Log: `[INVENTORY] order=<id> was already cancelled/released -> late RESERVE refused`.
+}

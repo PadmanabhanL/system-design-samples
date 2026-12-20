@@ -1,0 +1,19 @@
+meta {
+  name: Inventory - snapshot before
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{inventoryUrl}}/inventory
+  body: none
+  auth: none
+}
+
+script:post-response {
+  bru.setVar("p1Before", res.body.products.find(p => p.id === "P1").stock);
+}
+
+docs {
+  Remember P1's stock; it must be the same after the timeouts.
+}

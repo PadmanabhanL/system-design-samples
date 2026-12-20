@@ -1,0 +1,23 @@
+meta {
+  name: Resend RESERVE_INVENTORY x2
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{orderUrl}}/debug/orders/{{orchHappyId}}/resend/RESERVE_INVENTORY?times=2
+  body: none
+  auth: none
+}
+
+params:query {
+  times: 2
+}
+
+tests {
+  test("2 duplicate commands published", function () { expect(res.body.sent).to.equal(2); });
+}
+
+docs {
+  Inventory checks `processed_message` first; the id is there, so the stock is not decremented again.
+}

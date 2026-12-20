@@ -1,0 +1,22 @@
+meta {
+  name: Transactional producer - commit
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{labUrl}}/lab/produce?count=3&instruction=ok&producer=transactional&abort=false
+  body: none
+  auth: none
+}
+
+params:query {
+  count: 3
+  instruction: ok
+  producer: transactional
+  abort: false
+}
+
+tests {
+  test("transaction committed", function () { expect(res.body.note).to.include("COMMITTED"); });
+}

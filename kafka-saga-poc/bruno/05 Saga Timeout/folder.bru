@@ -1,0 +1,11 @@
+meta {
+  name: 05 Saga Timeout
+  seq: 6
+}
+
+docs {
+  A saga must never wait forever. `quantity: 0` makes inventory reject the command with a non-retryable error, so the
+  message is parked in the DLT and **no reply ever comes**. After 30 s (`poc.saga.timeout`) the SagaTimeoutWatcher
+  cancels the order and compensates every step that might have happened.
+  This folder takes about 1 minute (waits 45 s).
+}

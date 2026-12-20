@@ -1,0 +1,18 @@
+meta {
+  name: 06 Delivery Guarantees
+  seq: 7
+}
+
+docs {
+  kafka-lab (:8085). Several consumer groups read the SAME topic `lab.events`; each one commits its offset at a different moment
+  relative to its work. The first attempt of every message is made to crash (`fail-once`), then we compare the results:
+
+  | consumer | order | result |
+  |---|---|---|
+  | at-most-once | commit, then work | crash = message LOST |
+  | at-least-once | work, then commit | crash = message redelivered, work DUPLICATED |
+  | idempotent | de-dup check + work in one DB tx | no duplicates |
+  | exactly-once | Kafka transaction (output + offset) | no duplicates for read_committed readers |
+
+  Needs a shell (README section 4, experiment B): a real crash with `kill -9`.
+}

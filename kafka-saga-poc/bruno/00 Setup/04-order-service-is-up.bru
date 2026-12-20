@@ -1,0 +1,15 @@
+meta {
+  name: Order service is up
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{orderUrl}}/orders
+  body: none
+  auth: none
+}
+
+tests {
+  test("order-service answers", function () { expect(res.status).to.equal(200); });
+}

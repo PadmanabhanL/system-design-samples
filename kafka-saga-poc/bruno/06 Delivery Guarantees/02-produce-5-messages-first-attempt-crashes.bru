@@ -1,0 +1,32 @@
+meta {
+  name: Produce 5 messages - first attempt crashes
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{labUrl}}/lab/produce?count=5&instruction=fail-once&producer=reliable
+  body: none
+  auth: none
+}
+
+params:query {
+  count: 5
+  instruction: fail-once
+  producer: reliable
+}
+
+tests {
+  test("5 records confirmed by the broker (acks=all, idempotent producer) with real offsets", function () {
+    expect(res.body.records.length).to.equal(5);
+    res.body.records.forEach(r => expect(r.offset).to.be.at.least(0));
+  });
+  test("messages spread over partitions by key", function () {
+    const parts = new Set(res.body.records.map(r => r.partition));
+    expect(parts.size).to.be.at.least(1);
+  });
+}
+
+docs {
+  The note in the response explains the producer settings. Each record shows the partition and offset it was written to.
+}

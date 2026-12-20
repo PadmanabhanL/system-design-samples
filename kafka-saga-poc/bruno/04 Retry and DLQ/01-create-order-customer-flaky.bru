@@ -1,0 +1,36 @@
+meta {
+  name: Create order - customer flaky
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{orderUrl}}/orders
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "customerId": "flaky",
+    "productId": "P1",
+    "quantity": 1,
+    "amount": 10,
+    "mode": "ORCHESTRATION"
+  }
+}
+
+script:post-response {
+  bru.setVar("flakyId", res.body.id);
+}
+
+tests {
+  test("order accepted and starts PENDING (the saga runs asynchronously after this response)", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.status).to.equal("PENDING");
+  });
+}
+
+docs {
+  The order itself succeeds. The notification gateway fails the first 2 attempts for this customer.
+}

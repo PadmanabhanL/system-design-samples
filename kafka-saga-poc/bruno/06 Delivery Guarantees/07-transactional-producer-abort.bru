@@ -1,0 +1,29 @@
+meta {
+  name: Transactional producer - abort
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{labUrl}}/lab/produce?count=3&instruction=ok&producer=transactional&abort=true
+  body: none
+  auth: none
+}
+
+params:query {
+  count: 3
+  instruction: ok
+  producer: transactional
+  abort: true
+}
+
+tests {
+  test("transaction aborted but the records DO have offsets in the log", function () {
+    expect(res.body.note).to.include("ABORTED");
+    res.body.records.forEach(r => expect(r.offset).to.be.at.least(0));
+  });
+}
+
+docs {
+  Aborted records are physically in the partition but flagged; `read_committed` consumers skip them.
+}

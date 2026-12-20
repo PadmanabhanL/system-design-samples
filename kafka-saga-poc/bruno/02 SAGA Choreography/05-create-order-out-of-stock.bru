@@ -1,0 +1,37 @@
+meta {
+  name: Create order - out of stock
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{orderUrl}}/orders
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "customerId": "bob",
+    "productId": "P3",
+    "quantity": 1,
+    "amount": 50,
+    "mode": "CHOREOGRAPHY"
+  }
+}
+
+script:post-response {
+  bru.setVar("chorOosId", res.body.id);
+}
+
+tests {
+  test("order accepted and starts PENDING (the saga runs asynchronously after this response)", function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.status).to.equal("PENDING");
+  });
+}
+
+docs {
+  **Failure 1 - nothing in stock.** Product P3 has stock 0. Inventory answers `INVENTORY_FAILED`, so there is
+  nothing to compensate (no payment was attempted, nothing reserved).
+}

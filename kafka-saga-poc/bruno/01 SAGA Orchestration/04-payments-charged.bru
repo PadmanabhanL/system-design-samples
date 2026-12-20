@@ -1,0 +1,25 @@
+meta {
+  name: Payments - charged
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{paymentUrl}}/payments
+  body: none
+  auth: none
+}
+
+tests {
+  const payment = id => res.body.find(p => p.orderId === id);
+
+      test("payment COMPLETED for the order", function () {
+        const p = payment(bru.getVar("orchHappyId"));
+        expect(p.status).to.equal("COMPLETED");
+        expect(Number(p.amount)).to.equal(200);
+      });
+}
+
+docs {
+  **Step 4 - Payment-service state.** One row per order (orderId is the primary key): an order can never be charged twice.
+}

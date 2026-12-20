@@ -1,0 +1,27 @@
+meta {
+  name: Producer acks=0 - fire and forget
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{labUrl}}/lab/produce?count=2&instruction=ok&producer=fire-and-forget
+  body: none
+  auth: none
+}
+
+params:query {
+  count: 2
+  instruction: ok
+  producer: fire-and-forget
+}
+
+tests {
+  test("no broker confirmation: offset is -1", function () {
+    res.body.records.forEach(r => expect(r.offset).to.equal(-1));
+  });
+}
+
+docs {
+  With `acks=0` the producer never learns whether the broker has the record. If the broker were down, these would be lost silently.
+}

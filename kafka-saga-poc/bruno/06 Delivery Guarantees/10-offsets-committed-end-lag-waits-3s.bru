@@ -1,0 +1,38 @@
+meta {
+  name: Offsets - committed, end, lag (waits 3s)
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{labUrl}}/lab/offsets
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  await bru.sleep(3000);
+}
+
+tests {
+  const parse = v => { const m = /committed=(\d+) end=(\d+) lag=(\d+)/.exec(v); return { committed: +m[1], end: +m[2], lag: +m[3] }; };
+  test("partitioning group (normal topic) is fully caught up: lag 0 on all 3 partitions", function () {
+    const parts = res.body["lab-partitioning"];
+    expect(Object.keys(parts).length).to.equal(3);
+    Object.values(parts).forEach(v => expect(parse(v).lag).to.equal(0));
+  });
+  test("at-least-once group has committed offsets on all 3 partitions of lab.events", function () {
+    const parts = res.body["lab-at-least-once"];
+    expect(Object.keys(parts).length).to.equal(3);
+    Object.values(parts).forEach(v => { const o = parse(v); expect(o.committed).to.be.above(0); expect(o.lag).to.be.at.least(0); });
+  });
+}
+
+docs {
+  Offset = the group's bookmark per partition. lag = log end offset - committed offset. Same view in Kafka UI -> Consumers.
+
+  `lab-partitioning` reads a normal topic, so its lag is exactly 0.
+  `lab-at-least-once` reads `lab.events`, where we aborted a transaction: the aborted records and the commit/abort
+  **markers** occupy offsets but are never delivered to the listener, so the group can show a small permanent lag
+  on partitions whose last entries are aborted records or markers. That is expected, not a stuck consumer.
+}
