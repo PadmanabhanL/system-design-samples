@@ -32,6 +32,11 @@
       <option name="url" value="https://repository.jboss.org/nexus/content/repositories/public/" />
     </remote-repository>
     <remote-repository>
+      <option name="id" value="shibboleth-releases" />
+      <option name="name" value="Shibboleth Releases Repository" />
+      <option name="url" value="https://build.shibboleth.net/maven/releases" />
+    </remote-repository>
+    <remote-repository>
       <option name="id" value="snapshots" />
       <option name="name" value="libs-snapshot" />
       <option name="url" value="https://artifactory.sapfgl.com/artifactory/remote-repos" />

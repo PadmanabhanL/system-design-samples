@@ -1,0 +1,23 @@
+# Certificates directory
+/certificates/
+
+# Java keystores and truststores
+*.jks
+*.keystore
+*.p12
+*.pfx
+
+# Private keys
+*.key
+*.pem
+
+# Certificate signing requests
+*.csr
+
+# Certificate files
+*.crt
+*.cer
+*.der
+
+# PKCS12 files
+*.p12

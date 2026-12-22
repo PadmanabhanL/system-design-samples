@@ -14,15 +14,25 @@
         <module name="java-basics" />
         <module name="caching-mechanisms" />
         <module name="low-level-design" />
+        <module name="saml.service.provider" />
+        <module name="serviceB" />
         <module name="BitCask" />
+        <module name="serviceA" />
         <module name="in-mem-database" />
         <module name="leetcode-contest" />
         <module name="consistent-hashing" />
       </profile>
     </annotationProcessing>
     <bytecodeTargetLevel>
-      <module name="DSA" target="17" />
+      <module name="DSA" target="27" />
       <module name="system-design-samples" target="" />
     </bytecodeTargetLevel>
+  </component>
+  <component name="JavacSettings">
+    <option name="ADDITIONAL_OPTIONS_OVERRIDE">
+      <module name="saml.service.provider" options="-parameters" />
+      <module name="serviceA" options="-parameters" />
+      <module name="serviceB" options="-parameters" />
+    </option>
   </component>
 </project>

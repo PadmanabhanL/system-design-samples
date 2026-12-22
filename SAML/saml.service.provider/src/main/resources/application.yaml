@@ -1,0 +1,21 @@
+spring:
+  security:
+    saml2:
+      relyingparty:
+        registration:
+          keycloak:
+            signing:
+              credentials:
+                - private-key-location: classpath:saml/sp-private.key
+                  certificate-location: classpath:saml/sp-certificate.crt
+            assertingparty:
+              metadata-uri: http://localhost:9000/realms/saml-new/protocol/saml/descriptor
+server:
+  port: 8090
+logging:
+  level:
+    org.springframework.security: TRACE
+    org.springframework.security.saml2: TRACE
+    org.springframework.security.saml2.provider.service: TRACE
+    org.opensaml: DEBUG
+    org.apache.xml.security: DEBUG

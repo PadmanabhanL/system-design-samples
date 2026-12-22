@@ -11,8 +11,13 @@
         <option value="$PROJECT_DIR$/in-mem-database/pom.xml" />
         <option value="$PROJECT_DIR$/java-basics/pom.xml" />
         <option value="$PROJECT_DIR$/low-level-design/pom.xml" />
+        <option value="$PROJECT_DIR$/SAML/saml.service.provider/pom.xml" />
+        <option value="$PROJECT_DIR$/mTLS/serviceB/pom.xml" />
+        <option value="$PROJECT_DIR$/mTLS/serviceA/pom.xml" />
       </list>
     </option>
   </component>
-  <component name="ProjectRootManager" version="2" languageLevel="JDK_17" project-jdk-name="17" project-jdk-type="JavaSDK" />
+  <component name="ProjectRootManager" version="2" languageLevel="JDK_27" project-jdk-name="27" project-jdk-type="JavaSDK">
+    <output url="file://$PROJECT_DIR$/LSM" />
+  </component>
 </project>

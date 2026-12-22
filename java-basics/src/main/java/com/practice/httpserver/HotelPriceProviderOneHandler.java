@@ -7,6 +7,7 @@ import com.sun.net.httpserver.HttpHandler;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.reflect.Type;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -34,7 +35,9 @@ public class HotelPriceProviderOneHandler implements HttpHandler {
 
         String hotelsData = new String(data);
 
-        List<Map<String, Object>> hotelDataJson = new Gson().fromJson(hotelsData, new TypeToken<List<Map<String, Object>>>() {}.getType());
+        Type type = new TypeToken<List<Map<String, Object>>>() {
+        }.getType();
+        List<Map<String, Object>> hotelDataJson = new Gson().fromJson(hotelsData, type);
 
         String[] parts = path.split("/");
 
