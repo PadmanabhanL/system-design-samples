@@ -1,0 +1,222 @@
+KeyCloak (Identity Provider)  - 9000 (docker internal -9000)
+
+docker run -p 127.0.0.1:9000:8080 `-e KC_BOOTSTRAP_ADMIN_USERNAME=admin `-e KC_BOOTSTRAP_ADMIN_PASSWORD=admin `quay.io/keycloak/keycloak:26.8.3 start-dev
+
+Configuration
+Clients: Client Id - {SP URL:[port]}/saml2/service-provider-metadata/keycloak
+RootUrl: {SP URL:[port]}
+#Following /home is could be a different endpoint exposed by SP app too 
+HomeUrl: {SP URL:[port]}/home 
+Valid Redirect URL: {SP URL:[port]}/login/saml2/sso/keycloak
+Valid post logout redirect urls: {SP URL:[port]}/*
+Master SAML Processing URL: {SP URL:[port]}/login/saml2/sso/keycloak
+
+
+SAML capabilities 
+#To try with email 
+Name ID Format - username 
+
+Signature and Encryption
+Sign Documents: On 
+Sign Assertions: On
+Signature Algo: RSA_SHA256
+#Observe the internal call to SP Url using host.docker.internal 
+Metadata Descriptor URL: http://host.docker.internal:9001/saml2/service-provider-metadata/keycloak 
+Use metadata decriptor url : On 
+
+Logout settings:
+Front channel logout 
+Under Keys Tab of Clients: Client Signature Required: On 
+
+
+Under Users: Create a user 
+
+
+
+SpringBoot App (Service Provider) - 8090
+
+application yaml
+
+spring:
+  security:
+    saml2:
+      relyingparty:
+        registration:
+          keycloak:
+            signing:
+              credentials:
+                - private-key-location: classpath:saml/sp-private.key
+                  certificate-location: classpath:saml/sp-certificate.crt
+            assertingparty:
+              metadata-uri: {IdPUrl:[port]}/realms/{realm-name}/protocol/saml/descriptor
+server:
+  port: 9001
+
+key and certs need to be added in resources 
+
+Creating cert 
+$ openssl req -new -x509 -newkey rsa:2048 -keyout sp-private.key -out sp-certificate.crt -days 365 -nodes -subj "//CN=saml-poc-sp"
+
+
+TROUBLESHOOTING:
+
+Metadata XML Download:
+{SPUrl:[port]}/saml2/service-provider-metadata/keycloak
+
+IdP Metadata 
+{IdPUrl:[port]}/realms/saml-new/protocol/saml/descriptor
+http://localhost:9000/realms/saml-new/protocol/saml/descriptor
+
+Debug 
+======
+
+Search term	Purpose
+AuthnRequest	Outgoing authentication request
+SignatureSigningParameters	SP signing configuration
+Securing POST /login/saml2/sso	Incoming SAML Response
+Verification successful	XML signature verification
+SignatureTrustEngine	Certificate trust evaluation
+SAML20AssertionValidator	Assertion validation
+Matched valid audience	Audience validation
+Matched valid InResponseTo	Request correlation
+Successfully processed SAML Response	Successful authentication
+Stored SecurityContextImpl	Session authentication storage
+
+
+Sample from SAML-Tracer extension for chrome 
+
+<samlp:Response xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol"
+                xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion"
+                Destination="http://localhost:8090/login/saml2/sso/keycloak"
+                ID="ID_c60b70d7-efa4-4581-bb88-3be084b1f3a0"
+                InResponseTo="ARQ0f5e7ea-a5cc-4061-b974-52e74dc313cc"
+                IssueInstant="2026-12-22T05:20:10.295Z"
+                Version="2.0"
+                >
+    <saml:Issuer>http://localhost:9000/realms/saml-new</saml:Issuer>
+    <dsig:Signature xmlns:dsig="http://www.w3.org/2000/09/xmldsig#">
+        <dsig:SignedInfo>
+            <dsig:CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#" />
+            <dsig:SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha256" />
+            <dsig:Reference URI="#ID_c60b70d7-efa4-4581-bb88-3be084b1f3a0">
+                <dsig:Transforms>
+                    <dsig:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature" />
+                    <dsig:Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#" />
+                </dsig:Transforms>
+                <dsig:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256" />
+                <dsig:DigestValue>rbidaCOcJN/1h5GWvRPi+84/hwEtVaaZDCdzTaWb8ic=</dsig:DigestValue>
+            </dsig:Reference>
+        </dsig:SignedInfo>
+        <dsig:SignatureValue>hgC0KbMoVimihiXN5GnwiFsY3LETtFoOC6cZhbjx0niormCL3uJ3dQJ5mU2L5oISeErzzxEc0f5Ar9XzrYSoqK3Zush99fk/ZByKMdZioHwHjGn2EE0zMsJZl28YwHykV6IIIRsiSJRoYVm/7nfQaDN22xr7+AWkgO5Vk1WSe7aFUL1y1uRQyI0hV1mYB602cYo0eSphDQN2seZE+sUPXVHqjyHIvBMTBY3QWLr8kCCZ1zCy6Re20CgFVnKbeOrdokmeqDcZ1gm4/P06ta2gPwM8wX250R+YyqgVQIYq0d/o2GudQJ/HolyV0U8vGfInIaKqaH4LIAbMA07tZeIONg==</dsig:SignatureValue>
+        <dsig:KeyInfo>
+            <dsig:X509Data>
+                <dsig:X509Certificate>MIICnzCCAYcCBgGim97IojANBgkqhkiG9w0BAQsFADATMREwDwYDVQQDDAhzYW1sLW5ldzAeFw0yNjEyMjIwMzQ4MThaFw0zNjEyMjIwMzQ5NThaMBMxETAPBgNVBAMMCHNhbWwtbmV3MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAv37Un7EMp8SB1LC/2z37Ekm9S1pwCvMrOHLVA/fDcKGxqSH5cOYzrQ+ymMS3eTqTglNP/7iDmm1OxBFwfMZCD8sAt/7FM/mz5s+h6ObbrIq5vtloVm3cPzUufCAmIOv/9j2Ka986mSZCa8137ih8Plf9L/MjnClTlSFURgxyqmN/p4qqZyvprHuMEGdCWtiJ1gLFtDwO3Mn2582ma7MYOr89vme2XMAJkJISZnWfhAu8+RKnlrsGK5oNcJ2sqz1pGzOfxzinhZyHS9TPdulkDMC3wyrNrQ8gHwIDZKrslnIT6slsk+rhJVDyc7RuoeFFN7O34TRs1yA1lP3nvJ/e/wIDAQABMA0GCSqGSIb3DQEBCwUAA4IBAQBYU4g8Fr+3xSe1vaSCMDZzKB1C47LYTaYecW8ZFdK1FLVwsVg+XTHoIV3CoNSZ3L7JJ17ZW9VXgIMsLedAWbVyjEJ1OPp7jF2NltjSOCtTNzZNcjv9zAH9I5WrPzd662yyEKYC/2i70URe7+CmaHaKEixXphwCfCg4ufdsaRTCfAmAoy1d5S8C+33K2HN4ezrPzH24ixxf3X4ZMRgoxku+eWfuejH2vG1hGCuzwNe3/EE6c3Lig0nSC8aoeXOqH6KbYL2PVm2Ur4wV+ZKCKuKrb1rfgIEIrcvTsn81dis0ghluCzNy+nt/5HHleB5G8Q0DLv9qgV53Dg3HgPnLgmvF</dsig:X509Certificate>
+            </dsig:X509Data>
+        </dsig:KeyInfo>
+    </dsig:Signature>
+    <samlp:Status>
+        <samlp:StatusCode Value="urn:oasis:names:tc:SAML:2.0:status:Success" />
+    </samlp:Status>
+    <saml:Assertion ID="ID_e6450f6b-34ce-40fa-a98f-f94f0bee88a1"
+                    IssueInstant="2026-12-22T05:20:10.295Z"
+                    Version="2.0"
+                    >
+        <saml:Issuer>http://localhost:9000/realms/saml-new</saml:Issuer>
+        <dsig:Signature xmlns:dsig="http://www.w3.org/2000/09/xmldsig#">
+            <dsig:SignedInfo>
+                <dsig:CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#" />
+                <dsig:SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha256" />
+                <dsig:Reference URI="#ID_e6450f6b-34ce-40fa-a98f-f94f0bee88a1">
+                    <dsig:Transforms>
+                        <dsig:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature" />
+                        <dsig:Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#" />
+                    </dsig:Transforms>
+                    <dsig:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256" />
+                    <dsig:DigestValue>8P2Y1djSr23G/pTfVnWfKW5xha3lGjlCM2Z/A/Rb0mo=</dsig:DigestValue>
+                </dsig:Reference>
+            </dsig:SignedInfo>
+            <dsig:SignatureValue>ZMTLcQEuw912qx6eN75ikLtD/vflYN+dCXnt5Ble09exrCLq9xKNvON0ItSsmmZac+QdSG+rEar4Y2qJ92Qg/wKoqY8cDAe7LbU+gBvENnhqdGvstftipubSZmX4JIDFhOHFdUNqgfYsCcPyJuPBur1o+Y06ICre5OBDY/AYSCAuRKWjslzgE0osh7DHk3eb2HajGNP4Ln386Uu2t0odjKCJE2+P39yVQ0xVmFzMRJ3DmBk9opl/C/BVJXAJxzJCoaeap370UUAvLaeOwMScN+zsMrm6t92wywdb2M+5Y3MzwmC6ynnOgvvjCVDbZ9MBeMHuI46fOB++pNcNx6L8BQ==</dsig:SignatureValue>
+            <dsig:KeyInfo>
+                <dsig:X509Data>
+                    <dsig:X509Certificate>MIICnzCCAYcCBgGim97IojANBgkqhkiG9w0BAQsFADATMREwDwYDVQQDDAhzYW1sLW5ldzAeFw0yNjEyMjIwMzQ4MThaFw0zNjEyMjIwMzQ5NThaMBMxETAPBgNVBAMMCHNhbWwtbmV3MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAv37Un7EMp8SB1LC/2z37Ekm9S1pwCvMrOHLVA/fDcKGxqSH5cOYzrQ+ymMS3eTqTglNP/7iDmm1OxBFwfMZCD8sAt/7FM/mz5s+h6ObbrIq5vtloVm3cPzUufCAmIOv/9j2Ka986mSZCa8137ih8Plf9L/MjnClTlSFURgxyqmN/p4qqZyvprHuMEGdCWtiJ1gLFtDwO3Mn2582ma7MYOr89vme2XMAJkJISZnWfhAu8+RKnlrsGK5oNcJ2sqz1pGzOfxzinhZyHS9TPdulkDMC3wyrNrQ8gHwIDZKrslnIT6slsk+rhJVDyc7RuoeFFN7O34TRs1yA1lP3nvJ/e/wIDAQABMA0GCSqGSIb3DQEBCwUAA4IBAQBYU4g8Fr+3xSe1vaSCMDZzKB1C47LYTaYecW8ZFdK1FLVwsVg+XTHoIV3CoNSZ3L7JJ17ZW9VXgIMsLedAWbVyjEJ1OPp7jF2NltjSOCtTNzZNcjv9zAH9I5WrPzd662yyEKYC/2i70URe7+CmaHaKEixXphwCfCg4ufdsaRTCfAmAoy1d5S8C+33K2HN4ezrPzH24ixxf3X4ZMRgoxku+eWfuejH2vG1hGCuzwNe3/EE6c3Lig0nSC8aoeXOqH6KbYL2PVm2Ur4wV+ZKCKuKrb1rfgIEIrcvTsn81dis0ghluCzNy+nt/5HHleB5G8Q0DLv9qgV53Dg3HgPnLgmvF</dsig:X509Certificate>
+                </dsig:X509Data>
+            </dsig:KeyInfo>
+        </dsig:Signature>
+        <saml:Subject>
+            <saml:NameID Format="urn:oasis:names:tc:SAML:1.1:nameid-format:unspecified">paddy@sap.com</saml:NameID>
+            <saml:SubjectConfirmation Method="urn:oasis:names:tc:SAML:2.0:cm:bearer">
+                <saml:SubjectConfirmationData InResponseTo="ARQ0f5e7ea-a5cc-4061-b974-52e74dc313cc"
+                                              NotOnOrAfter="2026-12-22T05:25:08.295Z"
+                                              Recipient="http://localhost:8090/login/saml2/sso/keycloak"
+                                              />
+            </saml:SubjectConfirmation>
+        </saml:Subject>
+        <saml:Conditions NotBefore="2026-12-22T05:20:08.295Z"
+                         NotOnOrAfter="2026-12-22T05:21:08.295Z"
+                         >
+            <saml:AudienceRestriction>
+                <saml:Audience>http://localhost:8090/saml2/service-provider-metadata/keycloak</saml:Audience>
+            </saml:AudienceRestriction>
+        </saml:Conditions>
+        <saml:AuthnStatement AuthnInstant="2026-12-22T05:20:10.295Z"
+                             SessionIndex="bX8rfybNx7_JbL7Yu9dTnYfN::c5297057-003c-4045-a1fd-ff7e30d3ded4"
+                             SessionNotOnOrAfter="2026-12-22T15:20:10.295Z"
+                             >
+            <saml:AuthnContext>
+                <saml:AuthnContextClassRef>urn:oasis:names:tc:SAML:2.0:ac:classes:unspecified</saml:AuthnContextClassRef>
+            </saml:AuthnContext>
+        </saml:AuthnStatement>
+        <saml:AttributeStatement>
+            <saml:Attribute Name="Role"
+                            NameFormat="urn:oasis:names:tc:SAML:2.0:attrname-format:basic"
+                            >
+                <saml:AttributeValue xmlns:xs="http://www.w3.org/2001/XMLSchema"
+                                     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                                     xsi:type="xs:string"
+                                     >view-profile</saml:AttributeValue>
+            </saml:Attribute>
+            <saml:Attribute Name="Role"
+                            NameFormat="urn:oasis:names:tc:SAML:2.0:attrname-format:basic"
+                            >
+                <saml:AttributeValue xmlns:xs="http://www.w3.org/2001/XMLSchema"
+                                     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                                     xsi:type="xs:string"
+                                     >default-roles-saml-new</saml:AttributeValue>
+            </saml:Attribute>
+            <saml:Attribute Name="Role"
+                            NameFormat="urn:oasis:names:tc:SAML:2.0:attrname-format:basic"
+                            >
+                <saml:AttributeValue xmlns:xs="http://www.w3.org/2001/XMLSchema"
+                                     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                                     xsi:type="xs:string"
+                                     >uma_authorization</saml:AttributeValue>
+            </saml:Attribute>
+            <saml:Attribute Name="Role"
+                            NameFormat="urn:oasis:names:tc:SAML:2.0:attrname-format:basic"
+                            >
+                <saml:AttributeValue xmlns:xs="http://www.w3.org/2001/XMLSchema"
+                                     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                                     xsi:type="xs:string"
+                                     >manage-account</saml:AttributeValue>
+            </saml:Attribute>
+            <saml:Attribute Name="Role"
+                            NameFormat="urn:oasis:names:tc:SAML:2.0:attrname-format:basic"
+                            >
+                <saml:AttributeValue xmlns:xs="http://www.w3.org/2001/XMLSchema"
+                                     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                                     xsi:type="xs:string"
+                                     >offline_access</saml:AttributeValue>
+            </saml:Attribute>
+            <saml:Attribute Name="Role"
+                            NameFormat="urn:oasis:names:tc:SAML:2.0:attrname-format:basic"
+                            >
+                <saml:AttributeValue xmlns:xs="http://www.w3.org/2001/XMLSchema"
+                                     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                                     xsi:type="xs:string"
+                                     >manage-account-links</saml:AttributeValue>
+            </saml:Attribute>
+        </saml:AttributeStatement>
+    </saml:Assertion>
+</samlp:Response>
+
+

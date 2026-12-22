@@ -1,0 +1,12 @@
+[
+  {
+    "hotelId": "h001",
+    "location": "Bengaluru",
+    "hotelName": "H001 Hotel"
+  },
+  {
+    "hotelId": "h002",
+    "location": "Chennai",
+    "hotelName": "H002 Hotel"
+  }
+]

@@ -1,0 +1,22 @@
+mTLS 
+------
+
+Need to create signing cert for CA 
+
+1) Run this command 
+openssl genrsa -out ca.key 4096
+
+2) Run this command 
+MSYS_NO_PATHCONV=1 openssl req -x509 -new -nodes \
+  -key ca.key \
+  -sha256 \
+  -days 3650 \
+  -out ca.crt \
+  -subj "/CN=MyLocalRootCA/O=MTLS-PoC"
+ 
+3)Verification 
+openssl x509 -in ca.crt -noout -subject -issuer
+
+4) Validation (Sample output for above command) 
+subject=CN=MyLocalRootCA, O=MTLS-PoC
+issuer=CN=MyLocalRootCA, O=MTLS-PoC 
