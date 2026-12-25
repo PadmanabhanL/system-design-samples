@@ -3,7 +3,28 @@ target/
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
+### Environment and secrets ###
+.env
+.env.*
+application-local.properties
+application-prod.properties
+application-*.yml
+application-*.yaml
 
+### Certificates and private keys ###
+certificates/
+*.pem
+*.key
+*.crt
+*.cer
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+### Logs ###
+*.log
+logs/
 ### STS ###
 .apt_generated
 .classpath
