@@ -35,7 +35,6 @@ jobs:
       - name: Build and test
         run: ./mvnw --batch-mode clean verify
 
-
       - name: Upload application artifact
         uses: actions/upload-artifact@v5
         with:
@@ -43,13 +42,6 @@ jobs:
           path: AWS_CI_CD/basic-user-crud/target/basic-user-crud-0.0.1-SNAPSHOT.jar
           if-no-files-found: error
           retention-days: 7
-
-      - name: Upload JAR to S3
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: |
-          aws s3 cp \
-          target/basic-user-crud-0.0.1-SNAPSHOT.jar \
-          s3://${{ vars.AWS_S3_BUCKET }}/basic-user-crud/${{ github.sha }}/basic-user-crud-0.0.1-SNAPSHOT.jar
 
       - name: Configure AWS credentials using OIDC
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -61,3 +53,19 @@ jobs:
       - name: Verify AWS identity
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: aws sts get-caller-identity
+      - name: Verify AWS credentials before S3 upload
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          echo "Checking AWS identity..."
+          aws sts get-caller-identity
+          echo "Checking AWS region..."
+          echo "$AWS_REGION"     
+
+      - name: Upload JAR to S3
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          aws s3 cp \
+          target/basic-user-crud-0.0.1-SNAPSHOT.jar \
+          s3://${{ vars.AWS_S3_BUCKET }}/basic-user-crud/${{ github.sha }}/basic-user-crud-0.0.1-SNAPSHOT.jar
+
+     
