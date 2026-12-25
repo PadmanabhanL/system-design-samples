@@ -1,0 +1,27 @@
+# Private keys and keystores
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# SAML generated certificates and keys
+SAML/saml-keys/
+SAML/keycloak-cert.crt.txt
+SAML/keycloak-client-cert.der
+SAML/sp-certificate.crt
+
+# mTLS generated certificates
+mTLS/**/certificates/
+
+# IDE files
+.idea/
+*.iml
+
+# Maven build output
+**/target/
+
+# Logs
+*.log
+logs/
