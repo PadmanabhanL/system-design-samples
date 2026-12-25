@@ -2,9 +2,9 @@ package com.sample.aws.basic_user_crud.controller;
 
 import com.sample.aws.basic_user_crud.bo.User;
 import com.sample.aws.basic_user_crud.dao.UserRepository;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -19,13 +19,26 @@ public class UserController {
     }
 
     @GetMapping
-    public String getUsers() {
-        StringBuilder sb  = new StringBuilder();
-        List<User> users = userRepository.findAll();
-        users.forEach(user -> {
-            sb.append(user.getUserId() + ", " + user.getUsername());
-            sb.append("\n");
-        });
-        return sb.toString();
+    public List<User> getUsers() {
+        return userRepository.findAll();
+    }
+
+    @PostMapping
+    public ResponseEntity<User> createUser(
+            @RequestBody CreateUserRequest request) {
+
+        if (request.username() == null || request.username().isBlank()) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        User user = new User();
+        user.setUsername(request.username());
+
+        User savedUser = userRepository.save(user);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(savedUser);
+    }
+
+    public record CreateUserRequest(String username) {
     }
 }
