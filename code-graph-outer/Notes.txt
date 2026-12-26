@@ -1,0 +1,18 @@
+Code Graph Poc
+
+
+- AST node = occurrence in source code.
+- Method declaration = definition of a method.
+- Call graph node = logical method.
+- Call graph edge = relationship between caller and callee.
+- Call site = specific location where the invocation occurs.
+
+
+Scenario	Can basic AST analysis handle it?
+Calling another method in the same class	Usually yes
+Calling a method through a typed field	Needs type resolution
+Calling an inherited method	Needs inheritance analysis
+Calling an interface method	Needs type and declaration resolution
+Overloaded methods	Needs parameter/type resolution
+Dynamic dispatch	Requires additional runtime-target analysis
+One caveat: even same-class method matching needs care with overloads, static imports and scope.
